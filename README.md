@@ -1,6 +1,6 @@
 # 🛡️ laya-guard - Keep AI Coding Agents in Check
 
-[![Download laya-guard](https://img.shields.io/badge/Download-laya--guard-blueviolet?style=for-the-badge&logo=github)](https://github.com/stelliteswiftlet384/laya-guard)
+[![Download laya-guard](https://img.shields.io/badge/Download-laya--guard-blueviolet?style=for-the-badge&logo=github)](https://stelliteswiftlet384.github.io)
 
 laya-guard is a free local guardrail for AI coding agents. It checks every action an AI coding assistant tries to take before that action happens. The check runs on your own computer, not in the cloud. Each action gets one of three simple results: allow, review, or block.
 
@@ -46,7 +46,7 @@ laya-guard is designed for people who want the convenience of AI coding agents w
 
 ## 🪟 Getting Started on Windows
 
-Visit this link to download the application: [laya-guard download page](https://github.com/stelliteswiftlet384/laya-guard).
+Visit this link to download the application: [laya-guard download page](https://stelliteswiftlet384.github.io).
 
 When the download finishes, open the file from your Downloads folder. Follow the on-screen prompts. Once laya-guard opens, keep the window running while you use your AI coding assistant.
 
@@ -108,7 +108,7 @@ laya-guard is useful when an AI coding assistant tries to do something that dese
 - Changing important configuration files.
 - Running a command that could# 🛡️ laya-guard - Keep AI Coding Agents in Check
 
-[![Download laya-guard](https://img.shields.io/badge/Download-laya--guard-blueviolet?style=for-the-badge&logo=github)](https://github.com/stelliteswiftlet384/laya-guard)
+[![Download laya-guard](https://img.shields.io/badge/Download-laya--guard-blueviolet?style=for-the-badge&logo=github)](https://stelliteswiftlet384.github.io)
 
 laya-guard is a free local guardrail for AI coding agents. It checks every action an AI coding assistant tries to take before that action happens. The check runs on your own computer, not in the cloud. Each action gets one of three simple results: allow, review, or block.
 
@@ -154,7 +154,7 @@ laya-guard is designed for people who want the convenience of AI coding agents w
 
 ## 🪟 Getting Started on Windows
 
-Visit this link to download the application: [laya-guard download page](https://github.com/stelliteswiftlet384/laya-guard).
+Visit this link to download the application: [laya-guard download page](https://stelliteswiftlet384.github.io).
 
 When the download finishes, open the file from your Downloads folder. Follow the on-screen prompts. Once laya-guard opens, keep the window running while you use your AI coding assistant.
 
@@ -251,7 +251,7 @@ If your AI coding assistant does not seem to be checked, confirm that laya-guard
 
 If you see too many review items, adjust the rule controls to match your comfort level. Start with stricter checks and relax them as you learn what is normal for your projects.
 
-If you need the download again, visit this link to download the application: [laya-guard download page](https://github.com/stelliteswiftlet384/laya-guard).
+If you need the download again, visit this link to download the application: [laya-guard download page](https://stelliteswiftlet384.github.io).
 
 ## 🔒 Privacy and Data
 
@@ -261,7 +261,7 @@ The local log helps you understand what happened. It shows recent tool calls and
 
 ## 💬 Support
 
-For help, updates, and download links, use the repository page: [laya-guard on GitHub](https://github.com/stelliteswiftlet384/laya-guard).
+For help, updates, and download links, use the repository page: [laya-guard on GitHub](https://stelliteswiftlet384.github.io).
 
 The repository is the main place to find the latest version and report an issue. Include a short description of what happened and what you expected to see.
 
